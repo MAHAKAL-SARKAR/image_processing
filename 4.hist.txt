@@ -1,0 +1,96 @@
+-------------Read a grayscale image, compute and plot its histogram using a manual (formula-based) method, and compare it with MATLAB's built-in imhist() function.
+
+
+clc;
+close all;
+clear all;
+img = imread('pout.tif'); % low-contrast built-in test image
+img = im2uint8(img);
+% Agar image RGB ho toh grayscale mein convert karein
+if size(img, 3) == 3
+    img = rgb2gray(img);
+end
+[rows, cols] = size(img);
+% ---- Manual Histogram (Formula-Based) ----
+manual_hist = zeros(1, 256); % intensity levels 0-255
+for i = 1:rows
+    for j = 1:cols
+        % double() mein convert karna zaroori hai taaki 255 + 1 = 256 ho (uint8 overflow na ho)
+        intensity = double(img(i, j)) + 1; 
+        manual_hist(intensity) = manual_hist(intensity) + 1;
+    end
+end
+% ---- Built-in Histogram ----
+builtin_hist = imhist(img);
+% ---- Display Comparison ----
+figure;
+subplot(2,2,1), imshow(img), title('Original Image');
+subplot(2,2,2), bar(0:255, manual_hist), title('Manual Histogram');
+xlabel('Intensity'); ylabel('Frequency');
+xlim([0 255]);
+subplot(2,2,3), imshow(img), title('Original Image');
+subplot(2,2,4), stem(0:255, builtin_hist, 'Marker', 'none'), title('Built-in imhist()');
+xlabel('Intensity'); ylabel('Frequency');
+xlim([0 255]);
+% Check if both are same
+difference = sum(abs(manual_hist' - builtin_hist));
+disp(['Difference between manual and built-in histogram: ', num2str(difference)]);
+
+
+
+
+----------------Perform histogram equalization on a low-contrast image using the mathematical formula(cumulative distribution function) and compare the result with MATLAB's built-in histeq() function.
+
+
+clc;
+close all;
+clear all;
+
+img = imread('pout.tif'); % built-in low-contrast image load karein
+img = im2uint8(img); % image ko 8-bit unsigned integer (0-255) mein convert karein
+[rows, cols] = size(img); % image ki height (rows) aur width (cols) nikalein
+totalPixels = rows * cols; % total pixels count karein
+L = 256; % total gray levels (0 se 255)
+
+%---- Manual Histogram Equalization (CDF Formula) ----
+hist_vals = zeros(1, L); % har intensity ka count store karne ke liye empty array
+
+for i = 1:rows
+    for j = 1:cols
+        % +1 isliye kyunki MATLAB mein array indexing 1 se start hoti hai
+        hist_vals(img(i,j)+1) = hist_vals(img(i,j)+1) + 1;
+    end
+end
+
+pdf = hist_vals / totalPixels; % har intensity ki probability (PDF) nikalein
+cdf = cumsum(pdf); % cumulative sum karke CDF nikalein
+
+% Transformation formula: s = round((L-1) * cdf(r))
+new_levels = round((L-1) * cdf); % nayi pixel intensities calculate karein
+
+% Purani intensities ko nayi intensities se replace karein
+manual_eq = uint8(zeros(rows, cols)); % output image ke liye blank matrix banayein
+for i = 1:rows
+    for j = 1:cols
+        manual_eq(i,j) = new_levels(img(i,j)+1);
+    end
+end
+
+%---- Built-in Histogram Equalization ----
+builtin_eq = histeq(img); % MATLAB ke built-in function se equalization karein
+
+%---- Display Comparison ----
+figure;
+subplot(2,3,1), imshow(img), title('Original Image');
+subplot(2,3,2), imshow(manual_eq), title('Manual Equalization (Formula)');
+subplot(2,3,3), imshow(builtin_eq), title('Built-in histeq()');
+subplot(2,3,4), imhist(img), title('Original Histogram');
+subplot(2,3,5), imhist(manual_eq), title('Manual Equalized Histogram');
+subplot(2,3,6), imhist(builtin_eq), title('Built-in Equalized Histogram');
+
+%---- Quantitative Comparison ----
+diff_img = double(manual_eq) - double(builtin_eq); % dono equalized images ka difference
+mse_val = mean(diff_img(:).^2); % Mean Squared Error (MSE) calculate karein
+disp(['MSE between manual and built-in equalization: ', num2str(mse_val)]);
+
+

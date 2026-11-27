@@ -1,0 +1,138 @@
+-------------Read a grayscale image, compute its 2D Fourier Transform, and display the magnitude spectrum (before and after using fftshift).
+
+clc; clear all; close all;
+img = imread('cameraman.tif');
+img = im2double(img);
+% Image ko spatial domain se frequency domain mein convert karne ke liye 2D FFT lagaya
+F = fft2(img);
+% Zero-frequency (DC) component ko corners se utha kar image ke center mein shift kiya
+F_shifted = fftshift(F);
+% Magnitude ki range bohot badi hoti hai isliye details clearly dikhane ke liye log transform lagaya
+magnitude = log(1 + abs(F_shifted));
+figure;
+subplot(1,2,1), imshow(img), title('Original Image');
+subplot(1,2,2), imshow(magnitude, []), title('Magnitude Spectrum (Shifted)');
+
+
+
+
+
+---------------Design and apply an Ideal Low-Pass Filter(ILPF) in the frequency domain to smooth an image; observe the blurring and ringing effect.
+
+
+clc; clear all; close all;
+img = imread('cameraman.tif');
+img = im2double(img);
+[M, N] = size(img);
+F = fft2(img);
+F_shifted = fftshift(F);
+% Har pixel ka center (N/2, M/2) se Euclidean distance D calculate karne ke liye grid banayi
+[u, v] = meshgrid(1:N, 1:M);
+D = sqrt((u - N/2).^2 + (v - M/2).^2);
+% Cutoff radius D0: isse andar wali low frequencies pass hongi aur bahar wali block
+D0 = 30; 
+% Ideal Low-Pass mask: D <= D0 ke andar 1 (white circle) baaki sab 0 (blurring + ringing aati hai)
+H_low = double(D <= D0);
+% Ideal High-Pass mask: D > D0 ke bahar 1 baaki 0 (sirf edges aur fine details bachti hain)
+H_high = double(D > D0);
+% Frequency domain mein element-wise multiplication (.*) karke filter apply kiya
+G_low = F_shifted .* H_low;
+G_high = F_shifted .* H_high;
+% Pehle center shift wapas (ifftshift) kiya, phir Inverse FFT (ifft2) se wapas image banayi
+img_low = real(ifft2(ifftshift(G_low)));
+img_high = real(ifft2(ifftshift(G_high)));
+figure;
+subplot(2,2,1), imshow(img), title('Original Image');
+subplot(2,2,2), imshow(H_low, []), title('ILPF Mask');
+subplot(2,2,3), imshow(img_low, []), title('Ideal Low-Pass Filtered');
+subplot(2,2,4), imshow(img_high, []), title('Ideal High-Pass Filtered');
+
+
+
+
+--------------------Apply a Butterworth Low-Pass Filter (BLPF) of different orders and compare smoothing with the Ideal Low-Pass Filter (to show reduced ringing).
+
+
+clc; clear all; close all;
+img = imread('cameraman.tif');
+img = im2double(img);
+[M, N] = size(img);
+F = fft2(img);
+F_shifted = fftshift(F);
+[u, v] = meshgrid(1:N, 1:M);
+D = sqrt((u - N/2).^2 + (v - M/2).^2);
+D0 = 30; % cutoff frequency
+n = 2;   % filter order: jitna kam n utna smooth transition; zyada n par Ideal jaisa behave karega
+% Butterworth LPF formula: sharp cutoff ki jagah smooth transition deta hai jisse ringing kam hoti hai
+H_butter = 1 ./ (1 + (D ./ D0).^(2*n));
+% Comparison ke liye Ideal Low-Pass mask
+H_ideal = double(D <= D0);
+G_butter = F_shifted .* H_butter;
+G_ideal = F_shifted .* H_ideal;
+% Inverse FFT karke wapas spatial domain mein images nikali
+img_butter = real(ifft2(ifftshift(G_butter)));
+img_ideal = real(ifft2(ifftshift(G_ideal)));
+figure;
+subplot(2,2,1), imshow(img_ideal, []), title('Ideal Low-Pass Filtered');
+subplot(2,2,2), imshow(img_butter, []), title('Butterworth Low-Pass Filtered');
+subplot(2,2,3), imshow(H_ideal, []), title('ILPF Mask');
+subplot(2,2,4), imshow(H_butter, []), title('Butterworth Mask (Order 2)');
+
+
+
+
+---------------Apply a Gaussian Low-Pass Filter (GLPF) and Gaussian High-Pass Filter (GHPF); compare their smoothness of transition with Ideal and Butterworth filters.
+
+
+clc; clear all; close all;
+img = imread('cameraman.tif');
+img = im2double(img);
+[M, N] = size(img);
+F = fft2(img);
+F_shifted = fftshift(F);
+[u, v] = meshgrid(1:N, 1:M);
+D = sqrt((u - N/2).^2 + (v - M/2).^2);
+D0 = 30; % cutoff frequency (standard deviation ki tarah kaam karta hai)
+% Gaussian LPF: sabse smooth bell-shaped transition deta hai, isme ringing bilkul nahi hoti
+H_glpf = exp(-(D.^2) / (2*(D0^2)));
+% Gaussian HPF: 1 mein se LPF subtract karne par high-pass mask milta hai (smooth edge sharpening)
+H_ghpf = 1 - H_glpf;
+G_glpf = F_shifted .* H_glpf;
+G_ghpf = F_shifted .* H_ghpf;
+% Inverse FFT se filtered images wapas spatial domain mein laye
+img_glpf = real(ifft2(ifftshift(G_glpf)));
+img_ghpf = real(ifft2(ifftshift(G_ghpf)));
+figure;
+subplot(2,2,1), imshow(H_glpf, []), title('GLPF Mask');
+subplot(2,2,2), imshow(H_ghpf, []), title('GHPF Mask');
+subplot(2,2,3), imshow(img_glpf, []), title('Gaussian Low-Pass Filtered');
+subplot(2,2,4), imshow(img_ghpf, []), title('Gaussian High-Pass Filtered');
+
+
+
+
+--------------Compare Ideal, Butterworth, and Gaussian low-pass filters on the same image at the same cutoff frequency, and observe differences in blurring/ringing.
+
+
+clc; clear all; close all;
+img = imread('cameraman.tif');
+img = im2double(img);
+[M, N] = size(img);
+F = fft2(img);
+F_shifted = fftshift(F);
+[u, v] = meshgrid(1:N, 1:M);
+D = sqrt((u - N/2).^2 + (v - M/2).^2);
+D0 = 30; % teeno filters ke liye same cutoff frequency
+n = 2;   % Butterworth filter ka order
+% Teeno filters ke masks ek saath banaye
+H_ideal = double(D <= D0);                  % sharp cutoff -> maximum ringing
+H_butter = 1 ./ (1 + (D ./ D0).^(2*n));    % moderate transition -> minimal ringing
+H_gauss = exp(-(D.^2) / (2*(D0^2)));        % smoothest transition -> zero ringing
+% Teeno ko frequency domain mein multiply karke Inverse FFT se wapas image banayi
+img_ideal = real(ifft2(ifftshift(F_shifted .* H_ideal)));
+img_butter = real(ifft2(ifftshift(F_shifted .* H_butter)));
+img_gauss = real(ifft2(ifftshift(F_shifted .* H_gauss)));
+figure;
+subplot(1,3,1), imshow(img_ideal, []), title('Ideal LPF (D0=30)');
+subplot(1,3,2), imshow(img_butter, []), title('Butterworth LPF (D0=30, n=2)');
+subplot(1,3,3), imshow(img_gauss, []), title('Gaussian LPF (D0=30)');

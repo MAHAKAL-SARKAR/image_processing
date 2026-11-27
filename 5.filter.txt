@@ -1,0 +1,110 @@
+----------Read a grayscale image, add salt-and-pepper noise, and apply a 3×3 mean filter to smooth it.Display original, noisy, and filtered images.
+
+
+clc; clear all; close all;
+img = imread('cameraman.tif');
+img = im2double(img); % calculations aur filtering ke liye pixel values ko 0 se 1 ke beech (double) convert kiya
+% Image mein 5% (0.05) density ka salt & pepper (black aur white dots) noise add kiya
+noisy = imnoise(img, 'salt & pepper', 0.05);
+% 3x3 ka average/mean filter mask banaya (jisme sabhi 9 values 1/9 hoti hain)
+h = fspecial('average', [3 3]); 
+% Mask ko noisy image par apply (convolve) karke image ko smooth kiya
+filtered = imfilter(noisy, h); 
+figure;
+subplot(1,3,1), imshow(img), title('Original');
+subplot(1,3,2), imshow(noisy), title('Noisy (Salt & Pepper)');
+subplot(1,3,3), imshow(filtered), title('Mean Filtered (3x3)');
+
+
+
+--------------Take a noisy image and apply both a simple average filter and a weighted average filter; observe which one preserves edges/details better while still reducing noise.
+
+
+clc; clear all; close all;
+img = imread('cameraman.tif');
+img = im2double(img); % 0-1 range mein convert kiya
+noisy = imnoise(img, 'salt & pepper', 0.05); % 5% salt & pepper noise add kiya
+% Simple average filter: sabhi padosi pixels ko barabar (equal) weight milta hai
+h_avg = fspecial('average', [3 3]);
+avg_filtered = imfilter(noisy, h_avg);
+% Weighted average mask: beech wale (center) pixel ko sabse zyada weight (4) diya hai taaki edges blur na hon
+% 16 se divide isliye kiya kyunki sabhi weights ka sum (1+2+1+2+4+2+1+2+1) = 16 hai
+h_weighted = [1 2 1; 2 4 2; 1 2 1] / 16; 
+weighted_filtered = imfilter(noisy, h_weighted);
+figure;
+subplot(1,3,1), imshow(noisy), title('Noisy Image');
+subplot(1,3,2), imshow(avg_filtered), title('Simple Average Filter');
+subplot(1,3,3), imshow(weighted_filtered), title('Weighted Average Filter');
+
+
+
+
+--------------------Compare median, max, and min filters on the same noisy image and note which one is best suited for salt-and-pepper noise removal.
+
+
+clc; clear all; close all;
+img = imread('cameraman.tif');
+img = im2double(img);
+noisy = imnoise(img, 'salt & pepper', 0.05);
+% Median filter: 3x3 window ke 9 pixels ko sort karke beech (5th) wali value leta hai (salt & pepper ke liye best)
+median_filtered = medfilt2(noisy, [3 3]);
+% Max filter: 3x3 window (ones(3,3)) mein se 9th yaani sabse badi (brightest) value leta hai; ye dark 'pepper' dots hatata hai
+max_filtered = ordfilt2(noisy, 9, ones(3,3));
+% Min filter: 3x3 window mein se 1st yaani sabse chhoti (darkest) value leta hai; ye white 'salt' dots hatata hai
+min_filtered = ordfilt2(noisy, 1, ones(3,3));
+figure;
+subplot(2,2,1), imshow(noisy), title('Noisy Image');
+subplot(2,2,2), imshow(median_filtered), title('Median Filter');
+subplot(2,2,3), imshow(max_filtered), title('Max Filter');
+subplot(2,2,4), imshow(min_filtered), title('Min Filter');
+
+
+
+
+-----------------Apply the Sobel operator to detect horizontal edges and vertical edges separately, then combine them to get the overall edge/gradient image.
+
+
+clc; clear all; close all;
+img = imread('cameraman.tif');
+img = im2double(img);
+% Sobel masks: beech wali row/column ko 2 aur -2 ka extra weight milta hai (better edge detection + slight smoothing)
+sobel_x = [-1 0 1; -2 0 2; -1 0 1]; % vertical edges detect karne ke liye mask
+sobel_y = [-1 -2 -1; 0 0 0; 1 2 1]; % horizontal edges detect karne ke liye mask
+% 'replicate' border ke bahar wale pixels ko copy karta hai taaki image borders par black line na aaye
+Gx = imfilter(img, sobel_x, 'replicate'); % vertical gradient image
+Gy = imfilter(img, sobel_y, 'replicate'); % horizontal gradient image
+% Dono directions ke gradients ko combine karke overall edge strength (magnitude) nikali
+G = sqrt(Gx.^2 + Gy.^2); 
+figure;
+subplot(2,2,1), imshow(img), title('Original');
+subplot(2,2,2), imshow(Gx, []), title('Sobel - Vertical Edges (Gx)');
+subplot(2,2,3), imshow(Gy, []), title('Sobel - Horizontal Edges (Gy)');
+subplot(2,2,4), imshow(G, []), title('Combined Sobel Edge Image');
+
+
+
+
+-----------------Apply the Prewitt operator similarly (horizontal and vertical masks) and compare the detected edges with the Sobel output on the same image. now give basic matlab code solution for these statements.
+
+
+clc; clear all; close all;
+img = imread('cameraman.tif');
+img = im2double(img);
+% Prewitt masks: Sobel jaisa hi hai bas sabhi edge pixels ko equal weight (1 aur -1) deta hai
+prewitt_x = [-1 0 1; -1 0 1; -1 0 1]; % vertical edges ke liye
+prewitt_y = [-1 -1 -1; 0 0 0; 1 1 1]; % horizontal edges ke liye
+% Prewitt se horizontal aur vertical edges nikal kar combine kiya
+Px = imfilter(img, prewitt_x, 'replicate');
+Py = imfilter(img, prewitt_y, 'replicate');
+P = sqrt(Px.^2 + Py.^2);
+% Comparison ke liye Sobel operator se bhi combined edges nikale
+sobel_x = [-1 0 1; -2 0 2; -1 0 1];
+sobel_y = [-1 -2 -1; 0 0 0; 1 2 1];
+Sx = imfilter(img, sobel_x, 'replicate');
+Sy = imfilter(img, sobel_y, 'replicate');
+S = sqrt(Sx.^2 + Sy.^2);
+figure;
+subplot(1,3,1), imshow(img), title('Original');
+subplot(1,3,2), imshow(S, []), title('Sobel Edge Detection');
+subplot(1,3,3), imshow(P, []), title('Prewitt Edge Detection');
+

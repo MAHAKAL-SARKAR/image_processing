@@ -1,0 +1,121 @@
+------------------Perform global thresholding on a grayscale image using a fixed threshold value, and segment it into foreground and background.
+
+
+clc; clear all; close all;
+img = imread('coins.png');
+img = im2double(img);
+T = 0.5; % manually chosen fixed threshold value
+% Jis pixel ki intensity 0.5 se zyada hai wo foreground (1/white) ban jayega, baaki background (0/black)
+segmented = img > T;
+figure;
+subplot(1,2,1), imshow(img), title('Original');
+subplot(1,2,2), imshow(segmented), title('Global Thresholding (T=0.5)');
+
+
+
+
+-------------------Perform automatic thresholding using Otsu's method (graythresh) and compare with a manually chosen fixed threshold.
+
+
+clc; clear all; close all;
+img = imread('coins.png');
+img = im2double(img);
+% graythresh(): Otsu's method use karke histogram se optimal threshold automatically calculate karta hai
+T_otsu = graythresh(img);
+% imbinarize(): calculated Otsu threshold par image ko binary (0 aur 1) mein convert karta hai
+segmented_otsu = imbinarize(img, T_otsu);
+% Comparison ke liye fixed 0.5 threshold par binarize kiya
+segmented_fixed = imbinarize(img, 0.5);
+figure;
+subplot(1,3,1), imshow(img), title('Original');
+subplot(1,3,2), imshow(segmented_fixed), title('Fixed Threshold (0.5)');
+subplot(1,3,3), imshow(segmented_otsu), title(['Otsu Threshold (', num2str(T_otsu), ')']);
+
+
+
+
+-----------------------Apply edge-based segmentation using Sobel/Canny edge detectors and observe how well object boundaries are captured.
+
+
+clc; clear all; close all;
+img = imread('coins.png');
+img = im2double(img);
+% edge() function gradient aur thresholding lagakar object ki boundaries detect karta hai
+edges_sobel = edge(img, 'sobel'); % gradient-based basic edge detector
+edges_canny = edge(img, 'canny'); % multi-stage (Gaussian smoothing + double threshold) accurate edge detector
+figure;
+subplot(1,3,1), imshow(img), title('Original');
+subplot(1,3,2), imshow(edges_sobel), title('Sobel Edge Segmentation');
+subplot(1,3,3), imshow(edges_canny), title('Canny Edge Segmentation');
+
+
+
+
+----------------------------Perform region-based segmentation using
+the region growing concept (seed point + intensity similarity)
+
+
+clc; clear all; close all;
+img = imread('coins.png');
+img = im2double(img);
+[rows, cols] = size(img);
+% Image ke beech (center) mein starting seed point liya aur uski intensity save ki
+seed_row = round(rows/2);
+seed_col = round(cols/2);
+seed_val = img(seed_row, seed_col);
+threshold = 0.1; % similarity limit: seed se ±0.1 difference wale padosi pixels hi region mein judenge
+segmented = false(rows, cols); % final segmented mask ke liye blank logical matrix
+visited = false(rows, cols);   % check karne ke liye ki kaunsa pixel pehle hi process ho chuka hai
+% BFS (Breadth-First Search) queue mein starting seed coordinate daala
+queue = [seed_row, seed_col];
+while ~isempty(queue)
+    % Queue se pehla pixel nikala (pop kiya)
+    p = queue(1, :);
+    queue(1, :) = [];
+    r = p(1); c = p(2);
+    
+    % Agar pixel image boundary ke bahar hai ya pehle visit ho chuka hai toh skip karein
+    if r < 1 || r > rows || c < 1 || c > cols || visited(r, c)
+        continue;
+    end
+    
+    visited(r, c) = true;
+    
+    % Agar current pixel ki intensity seed ke close (<= threshold) hai toh region grow karein
+    if abs(img(r, c) - seed_val) <= threshold
+        segmented(r, c) = true;
+        % 4-connected padosi pixels (neeche, upar, right, left) ko queue mein add kiya
+        queue = [queue; r+1 c; r-1 c; r c+1; r c-1];
+    end
+end
+figure;
+subplot(1,2,1), imshow(img), title('Original');
+subplot(1,2,2), imshow(segmented), title('Region Growing Result');
+
+
+
+
+
+--------------------------Apply watershed segmentation on an image
+to separate touching/overlapping objects.
+
+
+
+clc; clear all; close all;
+img = imread('coins.png');
+img = im2double(img);
+% Pehle Otsu threshold se binary mask banaya aur coins ke andar ke chhote black holes bhar diye
+bw = imbinarize(img, graythresh(img));
+bw = imfill(bw, 'holes');
+% bwdist(~bw): har foreground pixel ka nearest background se distance nikalta hai; minus (-) lagane se objects 'catchment basins' (valleys) ban jate hain
+D = -bwdist(~bw);
+% Background pixels ko -Inf set kiya taaki watershed sirf objects ko separate kare
+D(~bw) = -Inf;
+% Watershed transform lagakar har separate object ko alag integer label assign kiya
+L = watershed(D);
+% Har labeled object ko alag bright color dene ke liye label matrix ko RGB mein badla
+segmented_rgb = label2rgb(L, 'jet', 'w', 'shuffle');
+figure;
+subplot(1,3,1), imshow(img), title('Original');
+subplot(1,3,2), imshow(bw), title('Binary Mask');
+subplot(1,3,3), imshow(segmented_rgb), title('Watershed Segmentation');

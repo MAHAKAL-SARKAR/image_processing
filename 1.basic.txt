@@ -1,0 +1,245 @@
+-------Read and Display Grayscale and RGB Images
+clc;
+clear;
+close all;
+% Read RGB image
+rgb = imread('peppers.png');
+% Read Grayscale image
+gray = imread('cameraman.tif');
+% Display images
+figure;
+subplot(1,2,1);
+imshow(rgb);
+title('RGB Image');
+subplot(1,2,2);
+imshow(gray);
+title('Grayscale Image');
+
+
+
+
+
+
+
+
+--------Display Image Properties 
+
+img = imread('cameraman.tif');
+% Display image
+imshow(img);
+title('Input Image');
+% Display properties
+disp('Image Size:');
+disp(size(img));
+disp('Number of Dimensions:');
+disp(ndims(img));
+disp('Data Type:');
+disp(class(img));
+disp('Total Number of Pixels:');
+disp(numel(img));
+
+
+
+
+
+
+
+---------Convert RGB Image to Grayscale
+
+rgb = imread('peppers.png');
+gray = rgb2gray(rgb);
+figure;
+subplot(1,2,1);
+imshow(rgb);
+title('Original RGB Image');
+subplot(1,2,2);
+imshow(gray);
+title('Grayscale Image');
+
+
+
+
+--------Resize an Image
+
+img = imread('cameraman.tif');
+% Resize image
+small = imresize(img,0.5);
+large = imresize(img,2);
+figure;
+subplot(1,3,1);
+imshow(img);
+title('Original');
+subplot(1,3,2);
+imshow(small);
+title('Reduced Size');
+subplot(1,3,3);
+imshow(large);
+title('Enlarged Size');
+
+
+
+
+---------Rotate and Flip an Image
+
+img = imread('cameraman.tif');
+rot = imrotate(img,45);
+flipH = fliplr(img);
+flipV = flipud(img);
+figure;
+subplot(2,2,1);
+imshow(img);
+title('Original');
+subplot(2,2,2);
+imshow(rot);
+title('Rotated 45°');
+subplot(2,2,3);
+imshow(flipH);
+title('Horizontal Flip');
+subplot(2,2,4);
+imshow(flipV);
+title('Vertical Flip');
+
+
+
+
+--------Crop a Region of Interest (ROI)
+
+img = imread('cameraman.tif');
+% Crop image
+crop = imcrop(img,[60 40 120 120]);
+figure;
+subplot(1,2,1);
+imshow(img);
+title('Original Image');
+subplot(1,2,2);
+imshow(crop);
+title('Cropped Image');
+
+
+
+
+-----Perform Image Quantization (Gray Level Reduction)
+
+img = imread('cameraman.tif');
+if size(img,3)==3
+img = rgb2gray(img);
+end
+k = input('Enter number of bits (1-8): ');
+L = 2^k;
+step = 256/L;
+img_reduced = floor(double(img)/step)*step;
+img_reduced = uint8(img_reduced);
+figure;
+subplot(1,2,1);
+imshow(img);
+title('Original Image');
+subplot(1,2,2);
+imshow(img_reduced);
+title([num2str(L) ' Gray Levels']);
+
+
+
+
+------Perform Image Sampling (Spatial Resolution Reduction)
+
+img = imread('cameraman.tif');
+% Reduce spatial resolution
+sampled = img(1:2:end,1:2:end);
+figure;
+subplot(1,2,1);
+imshow(img);
+title('Original Image');
+subplot(1,2,2);
+imshow(sampled);
+title('Sampled Image');
+
+
+
+
+--------Convert Grayscale Image to Binary
+
+img = imread('cameraman.tif');
+binary = imbinarize(img);
+figure;
+subplot(1,2,1);
+imshow(img);
+title('Grayscale Image');
+subplot(1,2,2);
+imshow(binary);
+title('Binary Image');
+
+
+
+
+--------Display Multiple Images Using Subplots
+
+img = imread('cameraman.tif');
+negative = 255 - img;
+binary = imbinarize(img);
+rot = imrotate(img,90);
+figure;
+subplot(2,2,1);
+imshow(img);
+title('Original');
+subplot(2,2,2);
+imshow(negative);
+title('Negative');
+subplot(2,2,3);
+imshow(binary);
+title('Binary');
+subplot(2,2,4);
+imshow(rot);
+title('Rotated');
+
+
+
+------Display Individual Red, Green, and Blue (RGB)
+Channels of a Color Image
+
+% Read the RGB image
+img = imread('peppers.png');
+% Extract Red, Green, and Blue channels
+R = img(:,:,1);
+G = img(:,:,2);
+B = img(:,:,3);
+% Display Original and Individual Channels
+figure;
+subplot(2,2,1);
+imshow(img);
+title('Original RGB Image');
+subplot(2,2,2);
+imshow(R);
+title('Red Channel');
+subplot(2,2,3);
+imshow(G);
+title('Green Channel');
+subplot(2,2,4);
+imshow(B);
+title('Blue Channel');
+clc;
+clear;
+close all;
+% Read RGB image
+img = imread('peppers.png');
+% Extract RGB channels
+R = img(:,:,1);
+G = img(:,:,2);
+B = img(:,:,3);
+% Create color images
+Red = cat(3, R, zeros(size(R),'uint8'), zeros(size(R),'uint8'));
+Green = cat(3, zeros(size(G),'uint8'), G, zeros(size(G),'uint8'));
+Blue = cat(3, zeros(size(B),'uint8'), zeros(size(B),'uint8'), B);
+% Display images
+figure;
+subplot(2,2,1);
+imshow(img);
+title('Original RGB Image');
+subplot(2,2,2);
+imshow(Red);
+title('Red Channel');
+subplot(2,2,3);
+imshow(Green);
+title('Green Channel');
+subplot(2,2,4);
+imshow(Blue);
+title('Blue Channel');

@@ -1,0 +1,137 @@
+------------------Read a grayscale image, degrade it with Gaussian noise, and restore it using an inverse filter. Observe the noise amplification effect.
+
+
+clc; clear all; close all;
+img = imread('cameraman.tif');
+img = im2double(img);
+% Image mein mean 0 aur variance 0.01 ka Gaussian noise add kiya
+noisy = imnoise(img, 'gaussian', 0, 0.01);
+% 7x7 size aur standard deviation 3 ka Gaussian blur mask (Point Spread Function - PSF) banaya
+PSF = fspecial('gaussian', [7 7], 3);
+% Circular convolution use karke noisy image ko blur kiya (frequency domain math match karne ke liye)
+blurred = imfilter(noisy, PSF, 'conv', 'circular');
+% Degraded image aur PSF dono ko frequency domain mein convert kiya (PSF ko image ke size tak zero-pad karke)
+F_blurred = fft2(blurred);
+F_psf = fft2(PSF, size(blurred, 1), size(blurred, 2));
+% Direct Inverse Filtering: F_psf ki chhoti values se divide karne par noise bohot zyada amplify ho jata hai
+F_restored = F_blurred ./ F_psf;
+% Inverse FFT karke wapas spatial domain mein image nikali
+restored = real(ifft2(F_restored));
+figure;
+subplot(1,3,1), imshow(img), title('Original');
+subplot(1,3,2), imshow(blurred), title('Blurred + Noisy');
+subplot(1,3,3), imshow(restored, []), title('Inverse Filtered (Noise Amplified)');
+
+
+
+
+----------------------Degrade an image with motion blur and additive noise, then restore it using a Wiener filter.Compare with inverse filtering.
+
+
+clc; clear all; close all;
+img = imread('cameraman.tif');
+img = im2double(img);
+% 21 pixels length aur 11 degree angle ka motion blur PSF banaya
+LEN = 21; THETA = 11;
+PSF = fspecial('motion', LEN, THETA);
+% Pehle motion blur lagaya, phir 0.001 variance ka Gaussian noise add kiya
+blurred = imfilter(img, PSF, 'conv', 'circular');
+noisy_blurred = imnoise(blurred, 'gaussian', 0, 0.001);
+% Naive Inverse Filter: noise ko control nahi karta isliye output kharab aata hai
+F_blurred = fft2(noisy_blurred);
+F_psf = fft2(PSF, size(img, 1), size(img, 2));
+inverse_restored = real(ifft2(F_blurred ./ F_psf));
+% Noise-to-Signal Ratio (NSR) calculate kiya: noise variance / original image variance
+NSR = 0.001 / var(img(:));
+% Wiener deconvolution: NSR use karke blur hatata hai bina noise ko amplify kiye
+wiener_restored = deconvwnr(noisy_blurred, PSF, NSR);
+figure;
+subplot(2,2,1), imshow(img), title('Original');
+subplot(2,2,2), imshow(noisy_blurred), title('Motion Blurred + Noisy');
+subplot(2,2,3), imshow(inverse_restored, []), title('Inverse Filter');
+subplot(2,2,4), imshow(wiener_restored), title('Wiener Filter');
+
+
+
+
+
+------------------------Add different types of noise (Gaussian, salt & pepper, speckle) to an image and restore each using an appropriate filter (median/Wiener).
+
+
+clc; clear all; close all;
+img = imread('cameraman.tif');
+img = im2double(img);
+% Teen alag-alag types ke noise wali images banayi
+gaussian_noisy = imnoise(img, 'gaussian', 0, 0.02);       % additive random noise
+sp_noisy = imnoise(img, 'salt & pepper', 0.05);           % impulse (black & white dots) noise
+speckle_noisy = imnoise(img, 'speckle', 0.04);            % multiplicative granular noise
+% wiener2: adaptive spatial filter jo local mean aur variance ke hisab se Gaussian noise smooth karta hai
+gaussian_restored = wiener2(gaussian_noisy, [5 5]);
+% medfilt2: non-linear median filter jo salt & pepper dots hatane ke liye best hai
+sp_restored = medfilt2(sp_noisy, [3 3]);
+% Speckle noise ke liye bhi 5x5 adaptive Wiener filter use kiya
+speckle_restored = wiener2(speckle_noisy, [5 5]);
+figure;
+subplot(3,2,1), imshow(gaussian_noisy), title('Gaussian Noise');
+subplot(3,2,2), imshow(gaussian_restored), title('Restored (Wiener2)');
+subplot(3,2,3), imshow(sp_noisy), title('Salt & Pepper Noise');
+subplot(3,2,4), imshow(sp_restored), title('Restored (Median)');
+subplot(3,2,5), imshow(speckle_noisy), title('Speckle Noise');
+subplot(3,2,6), imshow(speckle_restored), title('Restored (Wiener2)');
+
+
+
+
+
+-------------------------Simulate a degradation function (e.g., motion blur PSF) using fspecial('motion', ...), blur an image with it, and restore it using deconvwnr().
+
+
+
+clc; clear all; close all;
+img = imread('cameraman.tif');
+img = im2double(img);
+% 15 pixels length aur 0 degree (pure horizontal) motion blur PSF banaya
+PSF = fspecial('motion', 15, 0);
+% Circular boundary condition ke saath image ko motion blur kiya
+blurred = imfilter(img, PSF, 'conv', 'circular');
+% NSR = 0 pass kiya kyunki yahan image mein koi extra noise add nahi kiya gaya hai (pure inverse behavior)
+restored = deconvwnr(blurred, PSF, 0);
+figure;
+subplot(1,3,1), imshow(img), title('Original');
+subplot(1,3,2), imshow(blurred), title('Motion Blurred');
+subplot(1,3,3), imshow(restored), title('Restored (deconvwnr)');
+
+
+
+
+------------------- Compare restoration results of Inverse Filter vs Wiener Filter on the same degraded (blurred + noisy) image, using PSNR as the comparison metric.
+
+
+clc; clear all; close all;
+img = imread('cameraman.tif');
+img = im2double(img);
+% Image ko 15-pixel horizontal motion blur + 0.0005 variance Gaussian noise se degrade kiya
+PSF = fspecial('motion', 15, 0);
+blurred = imfilter(img, PSF, 'conv', 'circular');
+noisy_blurred = imnoise(blurred, 'gaussian', 0, 0.0005);
+% Inverse Filter restoration
+F_blurred = fft2(noisy_blurred);
+F_psf = fft2(PSF, size(img, 1), size(img, 2));
+inverse_restored = real(ifft2(F_blurred ./ F_psf));
+% Wiener Filter restoration (noise variance / signal variance = NSR ke saath)
+NSR = 0.0005 / var(img(:));
+wiener_restored = deconvwnr(noisy_blurred, PSF, NSR);
+% Peak Signal-to-Noise Ratio (PSNR) calculate kiya: jitni zyada dB value, utni better restoration quality
+psnr_inverse = psnr(im2double(inverse_restored), img);
+psnr_wiener = psnr(wiener_restored, img);
+fprintf('PSNR (Inverse Filter): %.2f dB\n', psnr_inverse);
+fprintf('PSNR (Wiener Filter): %.2f dB\n', psnr_wiener);
+% Visual comparison ke liye images display ki (titles mein PSNR values ke saath)
+figure;
+subplot(2,2,1), imshow(img), title('Original Image');
+subplot(2,2,2), imshow(noisy_blurred), title('Blurred + Noisy');
+subplot(2,2,3), imshow(inverse_restored, []), title(['Inverse Filter (PSNR: ', num2str(psnr_inverse, '%.2f'), ' dB)']);
+subplot(2,2,4), imshow(wiener_restored), title(['Wiener Filter (PSNR: ', num2str(psnr_wiener, '%.2f'), ' dB)']);
+
+
+

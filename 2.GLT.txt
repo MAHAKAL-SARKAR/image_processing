@@ -1,0 +1,91 @@
+--------Image Negative Transformation
+
+clc;
+clear;
+close all;
+% Read the built-in image
+I = imread('cameraman.tif');
+% Image Negative Transformation
+J = 255 - I;
+% Display
+figure(1);
+subplot(1,2,1);
+imshow(I);
+title('Original Image');
+subplot(1,2,2);
+imshow(J);
+title('Image Negative');
+
+
+
+---------Log Transformation
+
+% Read the built-in image
+I = imread('pout.tif');
+% Convert image to double
+I1 = im2double(I);
+% Log Transformation
+c = 1;
+J = c * log(1 + I1);
+% Display
+figure(2);
+subplot(1,2,1);
+imshow(I);
+title('Original Image');
+subplot(1,2,2);
+imshow(J);
+title('Log Transformed Image');
+
+
+
+----------Contrast Stretching
+
+% Read the built-in image
+I = imread('liftingbody.png');
+% Convert image to double
+I1 = im2double(I);
+% Contrast Stretching
+J = imadjust(I1, stretchlim(I1), []);
+% Display
+figure(7);
+subplot(1,2,1);
+imshow(I);
+title('Original Image');
+subplot(1,2,2);
+imshow(J);
+title('Contrast Stretched Image');
+
+
+--------------Power-Law (Gamma) Transformation Gamma values: 0.4, 0.8, 1.2 and 2.0
+
+% Read the built-in image
+I = imread('coins.png');
+% Convert image to double
+I = im2double(I);
+% Gamma values
+gamma1 = 0.4;
+gamma2 = 0.8;
+gamma3 = 1.2;
+gamma4 = 2.0;
+% Power-Law Transformations
+J1 = I.^gamma1;
+J2 = I.^gamma2;
+J3 = I.^gamma3;
+J4 = I.^gamma4;
+% Display all images
+figure(3);
+subplot(2,3,1);
+imshow(I);
+title('Original Image');
+subplot(2,3,2);
+imshow(J1);
+title('\gamma = 0.4');
+subplot(2,3,3);
+imshow(J2);
+title('\gamma = 0.8');
+subplot(2,3,5);
+imshow(J3);
+title('\gamma = 1.2');
+subplot(2,3,6);
+imshow(J4);
+title('\gamma = 2.0');

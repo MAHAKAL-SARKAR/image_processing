@@ -1,0 +1,128 @@
+-----------Piecewise Linear Contrast Stretching
+
+clc;
+clear;
+close all;
+% Read image
+I = imread('pout.tif');
+% Piecewise Linear Contrast Stretching
+J = imadjust(I,[0.3 0.7],[0 1]);
+% Display
+figure(2)
+subplot(1,2,1)
+imshow(I)
+title('Original Image')
+subplot(1,2,2)
+imshow(J)
+title('Piecewise Linear Contrast Stretching')
+
+
+
+
+-----------Gray Level Slicing (Without Background)
+
+% Read image
+I = imread('coins.png');
+% Gray level range
+low = 100;
+high = 180;
+% Initialize output image
+J = zeros(size(I),'uint8');
+% Highlight selected gray levels
+J(I>=low & I<=high) = 255;
+% Display
+figure(3)
+subplot(1,2,1)
+imshow(I)
+title('Original Image')
+subplot(1,2,2)
+imshow(J)
+title('Gray Level Slicing (Without Background)')
+
+
+
+--------Gray Level Slicing (With Background)
+
+% Read image
+I = imread('rice.png');
+% Gray level range
+low = 100;
+high = 180;
+% Copy original image
+J = I;
+% Highlight selected pixels
+J(I>=low & I<=high) = 255;
+% Display
+figure(4)
+subplot(1,2,1)
+imshow(I)
+title('Original Image')
+subplot(1,2,2)
+imshow(J)
+title('Gray Level Slicing (With Background)')
+
+
+
+
+----------Binary Thresholding
+
+% Read image
+I = imread('moon.tif');
+% Threshold value
+T = 128;
+% Binary Thresholding
+J = I > T;
+% Display
+figure(5)
+subplot(1,2,1)
+imshow(I)
+title('Original Image')
+subplot(1,2,2)
+imshow(J)
+title('Binary Threshold Image')
+
+
+
+
+---------------Intensity Level Windowing
+
+% Read image
+I = imread('liftingbody.png');
+% Window limits
+low = 80;
+high = 180;
+% Output image
+J = zeros(size(I),'uint8');
+% Display selected intensity range
+J(I>=low & I<=high) = I(I>=low & I<=high);
+% Display
+figure(6)
+subplot(1,2,1)
+imshow(I)
+title('Original Image')
+subplot(1,2,2)
+imshow(J)
+title('Intensity Level Windowing')
+
+
+
+
+--------------Piecewise Linear Brightness Enhancement
+
+% Read image
+I = imread('circuit.tif');
+% Convert to double
+I1 = im2double(I);
+% Brightness Enhancement
+J = I1;
+J(I1<=0.4) = 0.5*I1(I1<=0.4);
+J(I1>0.4 & I1<=0.7) = 1.5*I1(I1>0.4 & I1<=0.7);
+J(I1>0.7) = 1;
+% Display
+figure(7)
+subplot(1,2,1)
+imshow(I)
+title('Original Image')
+subplot(1,2,2)
+imshow(J)
+title('Piecewise Linear Brightness Enhancement')
